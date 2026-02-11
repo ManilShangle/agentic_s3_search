@@ -14,9 +14,11 @@ A local AI agent that combines Claude's legal contract review skill with S3 file
 ## 📋 Prerequisites
 
 1. **Python 3.8+**
-2. **AWS CLI configured** with credentials that have S3 access
-3. **Anthropic API key** for Claude access
+2. **AWS CLI configured** with credentials
+3. **AWS Bedrock access** enabled in your AWS account
 4. **S3 bucket** with contracts (you have: `agentic-s3-search`)
+
+**Note:** This agent uses AWS Strands framework with AWS Bedrock. No Anthropic API key needed!
 
 ## 🚀 Quick Start
 
@@ -55,12 +57,19 @@ pip install -r requirements.txt
 ### 2. Configure Environment
 
 ```bash
-# Set your Anthropic API key
-export ANTHROPIC_API_KEY='your-anthropic-api-key'
+# Ensure AWS credentials are configured
+aws configure
 
 # (Optional) Override default S3 bucket
 export S3_BUCKET='agentic-s3-search'
+
+# Verify Bedrock access
+aws bedrock list-foundation-models --region us-east-1
 ```
+
+**Important:** This agent uses **AWS Bedrock** (not Anthropic API), so you need:
+- AWS credentials configured
+- Bedrock access enabled in your AWS account
 
 ### 3. Set Up AWS Permissions
 

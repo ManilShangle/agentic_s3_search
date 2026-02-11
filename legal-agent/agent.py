@@ -1,21 +1,21 @@
 """
 Legal Contract Review Agent
-Combines Claude legal skill with S3 file search tools for local execution
+Uses AWS Strands framework with AWS Bedrock for local and cloud execution
 """
 
 import os
 import sys
 from pathlib import Path
+from typing import Dict, Any
 
 # Add tools to path
 sys.path.insert(0, str(Path(__file__).parent))
 
+from strands import Agent
 from tools.s3_search import S3FileTools
-from anthropic import Anthropic
 
 # Configuration
 S3_BUCKET = os.environ.get('S3_BUCKET', 'agentic-s3-search')
-ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY')
 
 # Load legal skill
 SKILL_PATH = Path(__file__).parent / 'skills' / 'legal-contract-review.md'
@@ -24,7 +24,7 @@ with open(SKILL_PATH, 'r') as f:
 
 
 class LegalContractAgent:
-    """Local agent for legal contract review using AWS Strands patterns"""
+    """Local agent for legal contract review using AWS Strands + Bedrock"""
     
     def __init__(self, bucket: str = S3_BUCKET):
         """
@@ -36,22 +36,30 @@ class LegalContractAgent:
         self.bucket = bucket
         self.s3_tools = S3FileTools(bucket=bucket)
         
-        # Initialize Anthropic client
-        if not ANTHROPIC_API_KEY:
-            raise ValueError("ANTHROPIC_API_KEY environment variable must be set")
+        # Create tools description for system prompt
+        tools_description = self._create_tools_description()
         
-        self.client = Anthropic(api_key=ANTHROPIC_API_KEY)
-        self.conversation_history = []
+        # Combine legal skill with tools description
+        system_prompt = f"{LEGAL_SKILL}\n\n{tools_description}"
         
-        print(f"✓ Legal Contract Agent initialized")
+        # Initialize Strands agent with AWS Bedrock
+        self.agent = Agent(
+            name="LegalContractReviewer",
+            system_prompt=system_prompt,
+            model="anthropic.claude-3-5-sonnet-20240620-v1:0",  # Bedrock model ID
+            tools=self._get_tool_definitions()
+        )
+        
+        print(f"✓ Legal Contract Agent initialized (AWS Strands + Bedrock)")
         print(f"  Bucket: {self.bucket}")
         print(f"  Skill: legal-contract-review")
+        print(f"  Framework: AWS Strands")
+        print(f"  AI: AWS Bedrock (Claude 3.5 Sonnet)")
         print(f"  Tools: scan_folder, preview_file, read_file, parse_file, grep, glob")
     
-    def _create_system_prompt(self) -> str:
-        """Create system prompt combining skill with tool descriptions"""
-        
-        tools_description = """
+    def _create_tools_description(self) -> str:
+        """Create description of available S3 tools"""
+        return """
 ## Available S3 File Search Tools
 
 You have access to the following tools to search and analyze files in the S3 bucket:
@@ -83,73 +91,148 @@ When analyzing contracts:
 4. Apply the legal contract review methodology
 5. Generate detailed analysis with RED/YELLOW/GREEN classifications
 """
-        
-        return f"{LEGAL_SKILL}\n\n{tools_description}"
     
-    def _execute_tool(self, tool_name: str, **kwargs):
-        """Execute an S3 tool and return results"""
-        
-        tool_map = {
-            'scan_folder': self.s3_tools.scan_folder,
-            'preview_file': self.s3_tools.preview_file,
-            'read_file': self.s3_tools.read_file,
-            'parse_file': self.s3_tools.parse_file,
-            'grep': self.s3_tools.grep,
-            'glob': self.s3_tools.glob
-        }
-        
-        if tool_name not in tool_map:
-            return f"Error: Unknown tool '{tool_name}'"
-        
-        try:
-            result = tool_map[tool_name](**kwargs)
-            return result
-        except Exception as e:
-            return f"Error executing {tool_name}: {str(e)}"
+    def _get_tool_definitions(self):
+        """Define tools for Strands agent"""
+        return [
+            {
+                "name": "scan_folder",
+                "description": "List files in S3 bucket with metadata",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "prefix": {
+                            "type": "string",
+                            "description": "S3 prefix to scan (folder path)"
+                        },
+                        "recursive": {
+                            "type": "boolean",
+                            "description": "Whether to scan recursively"
+                        }
+                    }
+                },
+                "function": lambda prefix="", recursive=False: self.s3_tools.scan_folder(prefix, recursive)
+            },
+            {
+                "name": "preview_file",
+                "description": "Preview first N bytes of a file",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "key": {
+                            "type": "string",
+                            "description": "S3 object key (file path)"
+                        },
+                        "max_bytes": {
+                            "type": "integer",
+                            "description": "Maximum bytes to preview"
+                        }
+                    },
+                    "required": ["key"]
+                },
+                "function": lambda key, max_bytes=1000: self.s3_tools.preview_file(key, max_bytes)
+            },
+            {
+                "name": "read_file",
+                "description": "Read complete file content from S3",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "key": {
+                            "type": "string",
+                            "description": "S3 object key (file path)"
+                        }
+                    },
+                    "required": ["key"]
+                },
+                "function": lambda key: self.s3_tools.read_file(key)
+            },
+            {
+                "name": "parse_file",
+                "description": "Parse structured data file (JSON, CSV, YAML)",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "key": {
+                            "type": "string",
+                            "description": "S3 object key (file path)"
+                        },
+                        "format": {
+                            "type": "string",
+                            "description": "File format (json, csv, yaml)"
+                        }
+                    },
+                    "required": ["key"]
+                },
+                "function": lambda key, format=None: self.s3_tools.parse_file(key, format)
+            },
+            {
+                "name": "grep",
+                "description": "Search for regex pattern in S3 files",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "pattern": {
+                            "type": "string",
+                            "description": "Regex pattern to search"
+                        },
+                        "prefix": {
+                            "type": "string",
+                            "description": "S3 prefix to search within"
+                        },
+                        "case_sensitive": {
+                            "type": "boolean",
+                            "description": "Case-sensitive matching"
+                        }
+                    },
+                    "required": ["pattern"]
+                },
+                "function": lambda pattern, prefix="", case_sensitive=True: self.s3_tools.grep(pattern, prefix, case_sensitive)
+            },
+            {
+                "name": "glob",
+                "description": "Filter files by glob pattern",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "pattern": {
+                            "type": "string",
+                            "description": "Glob pattern (e.g., '*.pdf')"
+                        },
+                        "prefix": {
+                            "type": "string",
+                            "description": "S3 prefix to search within"
+                        }
+                    },
+                    "required": ["pattern"]
+                },
+                "function": lambda pattern, prefix="": self.s3_tools.glob(pattern, prefix)
+            }
+        ]
     
-    def query(self, user_query: str, max_iterations: int = 5) -> str:
+    def query(self, user_query: str) -> str:
         """
         Process a user query with the agent
         
         Args:
             user_query: User's question or request
-            max_iterations: Maximum tool-use iterations
             
         Returns:
             Agent's response
         """
-        
-        # Add user message to history
-        self.conversation_history.append({
-            "role": "user",
-            "content": user_query
-        })
-        
-        system_prompt = self._create_system_prompt()
-        
-        # Simple implementation without function calling for now
-        # This shows the structure - in production, use Claude's tool use API
-        
-        response = self.client.messages.create(
-            model="claude-3-5-sonnet-20240620",
-            max_tokens=4096,
-            system=system_prompt,
-            messages=self.conversation_history
-        )
-        
-        assistant_message = response.content[0].text
-        
-        # Add assistant response to history
-        self.conversation_history.append({
-            "role": "assistant",
-            "content": assistant_message
-        })
-        
-        return assistant_message
+        try:
+            # Use Strands agent to process query
+            # The agent will automatically use tools as needed
+            response = self.agent(user_query)
+            return response.message
+        except Exception as e:
+            return f"Error processing query: {str(e)}"
     
     def clear_history(self):
         """Clear conversation history"""
-        self.conversation_history = []
+        # Strands manages history internally
+        # Re-initialize agent to clear history
+        self.__init__(self.bucket)
         print("✓ Conversation history cleared")
 
 
@@ -159,23 +242,27 @@ def interactive_mode():
     print("\n" + "="*80)
     print("Legal Contract Review Agent - Interactive Mode")
     print("="*80)
+    print("\nFramework: AWS Strands + Bedrock")
+    print("Authentication: AWS Credentials (no API key needed)")
     print("\nCommands:")
     print("  - Type your query to analyze contracts")
     print("  - 'clear' to clear conversation history")
     print("  - 'exit' or 'quit' to exit")
     print("\nExample queries:")
     print("  - 'List all files in the bucket'")
-    print("  - 'Find all PDF files in the contracts folder'")
-    print("  - 'Review the contract at contracts/sample.txt'")
+    print("  - 'Read contracts/sample-contract.txt'")
+    print("  - 'Review the contract at contracts/sample-contract.txt'")
     print("="*80 + "\n")
     
     # Initialize agent
     try:
         agent = LegalContractAgent()
-    except ValueError as e:
-        print(f"❌ Error: {e}")
-        print("\nTo use this agent, you need to set your ANTHROPIC_API_KEY:")
-        print("  export ANTHROPIC_API_KEY='your-api-key-here'")
+    except Exception as e:
+        print(f"❌ Error initializing agent: {e}")
+        print("\nTroubleshooting:")
+        print("  1. Ensure AWS credentials are configured: aws configure")
+        print("  2. Ensure you have Bedrock access in your AWS account")
+        print("  3. Check that strands-agents is installed: pip list | grep strands")
         return
     
     # Interactive loop
@@ -195,7 +282,7 @@ def interactive_mode():
                 continue
             
             # Process query
-            print("\n⏳ Processing...")
+            print("\n⏳ Processing with AWS Bedrock...")
             response = agent.query(user_input)
             
             print("\n" + "="*80)
@@ -240,6 +327,9 @@ def test_s3_access():
             print(f"  aws s3 cp test.txt s3://{S3_BUCKET}/contracts/")
         
         print("\n✓ S3 access test completed successfully!")
+        print("\nNote: Agent uses AWS Bedrock, so ensure:")
+        print("  1. AWS credentials are configured")
+        print("  2. You have Bedrock access enabled in your AWS account")
         return True
         
     except Exception as e:
@@ -254,7 +344,7 @@ def test_s3_access():
 if __name__ == "__main__":
     import argparse
     
-    parser = argparse.ArgumentParser(description='Legal Contract Review Agent')
+    parser = argparse.ArgumentParser(description='Legal Contract Review Agent (AWS Strands + Bedrock)')
     parser.add_argument('--test', action='store_true', help='Test S3 access only')
     parser.add_argument('--bucket', type=str, default=S3_BUCKET, help='S3 bucket name')
     
