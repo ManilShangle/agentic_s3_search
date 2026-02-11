@@ -225,7 +225,7 @@ def test_s3_access():
         
         # Try to list files
         print("\n⏳ Listing files in bucket root...")
-        files = tools.scan_folder('', recursive=False, max_results=10)
+        files = tools.scan_folder('', recursive=True, max_results=10)
         
         if files:
             print(f"✓ Found {len(files)} files:")
