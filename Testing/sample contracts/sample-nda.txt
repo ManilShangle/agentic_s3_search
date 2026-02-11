@@ -1,0 +1,57 @@
+NON-DISCLOSURE AGREEMENT
+
+This Non-Disclosure Agreement ("Agreement") is entered into as of February 11, 2026
+between TechCorp Inc. ("Disclosing Party") and StartupX LLC ("Receiving Party").
+
+1. DEFINITION OF CONFIDENTIAL INFORMATION
+
+"Confidential Information" means all information disclosed by Disclosing Party to
+Receiving Party, whether orally or in writing, that is designated as confidential or
+that reasonably should be understood to be confidential given the nature of the
+information and the circumstances of disclosure.
+
+2. OBLIGATIONS OF RECEIVING PARTY
+
+Receiving Party shall:
+a) Hold and maintain the Confidential Information in strict confidence
+b) Not disclose the Confidential Information to third parties without prior written consent
+c) Use the Confidential Information solely for the Purpose stated herein
+d) Limit access to the Confidential Information to employees with a need to know
+
+3. TERM
+
+This Agreement shall remain in effect for a period of five (5) years from the
+Effective Date. The obligations of confidentiality shall survive termination of
+this Agreement for an additional three (3) years.
+
+4. RETURN OF MATERIALS
+
+Upon termination of this Agreement or upon request by Disclosing Party, Receiving
+Party shall promptly return or destroy all Confidential Information and certify
+such destruction in writing.
+
+5. NO LICENSE
+
+Nothing in this Agreement grants any license or right to Receiving Party under any
+patents, copyrights, trade secrets, or other proprietary rights of Disclosing Party.
+
+6. REMEDIES
+
+Receiving Party acknowledges that breach of this Agreement may cause irreparable harm
+to Disclosing Party for which monetary damages would be inadequate. Disclosing Party
+shall be entitled to seek equitable relief, including injunction and specific
+performance, in addition to all other remedies available at law or in equity.
+
+7. GOVERNING LAW
+
+This Agreement shall be governed by and construed in accordance with the laws of
+the State of California, without regard to its conflict of laws principles.
+
+IN WITNESS WHEREOF, the parties have executed this Agreement as of the date first written above.
+
+TECHCORP INC.                          STARTUPX LLC
+
+By: _______________                    By: _______________
+Name: Jane Smith                       Name: Robert Johnson
+Title: CEO                             Title: Founder & CEO
+Date: February 11, 2026                Date: February 11, 2026
