@@ -22,16 +22,35 @@ A local AI agent that combines Claude's legal contract review skill with S3 file
 
 ### 1. Install Dependencies
 
+**Option A: Automated Setup (Recommended for macOS/Linux)**
+
 ```bash
 cd legal-agent
 
-# Create virtual environment
-python -m venv .venv
+# Run the setup script
+./setup.sh
+```
+
+The setup script will:
+- Check for Python 3
+- Create virtual environment
+- Install dependencies
+- Validate AWS and Anthropic configuration
+
+**Option B: Manual Setup**
+
+```bash
+cd legal-agent
+
+# Create virtual environment (use python3 on macOS/Linux)
+python3 -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 
 # Install requirements
 pip install -r requirements.txt
 ```
+
+> **⚠️ Important for macOS users:** Use `python3` instead of `python`
 
 ### 2. Configure Environment
 
