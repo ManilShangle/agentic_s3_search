@@ -55,7 +55,7 @@ class LegalContractAgent:
         print(f"  Skill: legal-contract-review")
         print(f"  Framework: AWS Strands")
         print(f"  AI: AWS Bedrock (Claude 3.5 Sonnet)")
-        print(f"  Tools: scan_folder, preview_file, read_file, parse_file, grep, glob")
+        print(f"  Tools: scan_s3_folder, read_s3_file, preview_s3_file, search_s3_files, filter_s3_files, parse_s3_data_file")
     
     def _create_tools_description(self) -> str:
         """Create description of available S3 tools"""
@@ -93,121 +93,15 @@ When analyzing contracts:
 """
     
     def _get_tool_definitions(self):
-        """Define tools for Strands agent"""
+        """Define tools for Strands agent - return list of module:function paths"""
+        # Strands expects "module.path:function_name" format (note the colon!)
         return [
-            {
-                "name": "scan_folder",
-                "description": "List files in S3 bucket with metadata",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "prefix": {
-                            "type": "string",
-                            "description": "S3 prefix to scan (folder path)"
-                        },
-                        "recursive": {
-                            "type": "boolean",
-                            "description": "Whether to scan recursively"
-                        }
-                    }
-                },
-                "function": lambda prefix="", recursive=False: self.s3_tools.scan_folder(prefix, recursive)
-            },
-            {
-                "name": "preview_file",
-                "description": "Preview first N bytes of a file",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "key": {
-                            "type": "string",
-                            "description": "S3 object key (file path)"
-                        },
-                        "max_bytes": {
-                            "type": "integer",
-                            "description": "Maximum bytes to preview"
-                        }
-                    },
-                    "required": ["key"]
-                },
-                "function": lambda key, max_bytes=1000: self.s3_tools.preview_file(key, max_bytes)
-            },
-            {
-                "name": "read_file",
-                "description": "Read complete file content from S3",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "key": {
-                            "type": "string",
-                            "description": "S3 object key (file path)"
-                        }
-                    },
-                    "required": ["key"]
-                },
-                "function": lambda key: self.s3_tools.read_file(key)
-            },
-            {
-                "name": "parse_file",
-                "description": "Parse structured data file (JSON, CSV, YAML)",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "key": {
-                            "type": "string",
-                            "description": "S3 object key (file path)"
-                        },
-                        "format": {
-                            "type": "string",
-                            "description": "File format (json, csv, yaml)"
-                        }
-                    },
-                    "required": ["key"]
-                },
-                "function": lambda key, format=None: self.s3_tools.parse_file(key, format)
-            },
-            {
-                "name": "grep",
-                "description": "Search for regex pattern in S3 files",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "pattern": {
-                            "type": "string",
-                            "description": "Regex pattern to search"
-                        },
-                        "prefix": {
-                            "type": "string",
-                            "description": "S3 prefix to search within"
-                        },
-                        "case_sensitive": {
-                            "type": "boolean",
-                            "description": "Case-sensitive matching"
-                        }
-                    },
-                    "required": ["pattern"]
-                },
-                "function": lambda pattern, prefix="", case_sensitive=True: self.s3_tools.grep(pattern, prefix, case_sensitive)
-            },
-            {
-                "name": "glob",
-                "description": "Filter files by glob pattern",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "pattern": {
-                            "type": "string",
-                            "description": "Glob pattern (e.g., '*.pdf')"
-                        },
-                        "prefix": {
-                            "type": "string",
-                            "description": "S3 prefix to search within"
-                        }
-                    },
-                    "required": ["pattern"]
-                },
-                "function": lambda pattern, prefix="": self.s3_tools.glob(pattern, prefix)
-            }
+            "tools.strands_s3_tools:scan_s3_folder",
+            "tools.strands_s3_tools:read_s3_file",
+            "tools.strands_s3_tools:preview_s3_file",
+            "tools.strands_s3_tools:search_s3_files",
+            "tools.strands_s3_tools:filter_s3_files",
+            "tools.strands_s3_tools:parse_s3_data_file"
         ]
     
     def query(self, user_query: str) -> str:
