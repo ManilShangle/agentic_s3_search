@@ -1,0 +1,7 @@
+{
+  "agent_id": "LIO7NCHUPC",
+  "agent_name": "legal-contract-review-agent",
+  "region": "us-east-1",
+  "model": "anthropic.claude-3-5-sonnet-20240620-v1:0",
+  "bucket": "agentic-s3-search"
+}
